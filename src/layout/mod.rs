@@ -384,12 +384,19 @@ pub fn assign_node_intersects(g: &mut Graph<GraphConfig, GraphNode, GraphEdge>) 
 pub fn remove_edge_label_proxies(g: &mut Graph<GraphConfig, GraphNode, GraphEdge>) {
   let vs = g.nodes();
   for v in vs.iter() {
-    let node = g.node(v).unwrap();
-    if node.dummy.is_some() && node.dummy.clone().unwrap() == "edge-proxy" {
+    let (is_edge_proxy, rank, edge_ref) = {
+      let node = g.node(v).unwrap();
+      let is_edge_proxy = node.dummy.as_deref() == Some("edge-proxy");
       let rank = node.rank.unwrap_or(0);
-      let graph_edge_ = g.edge_mut_with_obj(&node.e.clone().unwrap());
-      if let Some(graph_edge) = graph_edge_ {
-        graph_edge.label_rank = Some(rank);
+      let edge_ref = node.e.clone();
+      (is_edge_proxy, rank, edge_ref)
+    };
+    if is_edge_proxy {
+      // Skip nodes without an edge reference
+      if let Some(e) = edge_ref {
+        if let Some(graph_edge) = g.edge_mut_with_obj(&e) {
+          graph_edge.label_rank = Some(rank);
+        }
       }
       g.remove_node(v);
     }
